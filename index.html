@@ -238,19 +238,7 @@
               <div class="form-section-heading"><span class="step-number">03</span><div><h3>Apoyo para la valoración</h3><p>Temas orientativos para considerar durante el examen.</p></div></div>
               <div id="clinical-support" class="support-panel"><p>Selecciona especie, raza y signos para ver temas generales de valoración.</p></div>
               <label class="standalone-label">Impresión clínica / diagnósticos diferenciales
-                <select name="differential">
-                  <option>No establecido; pendiente de valoración médica</option>
-                  <option>Gastrointestinal: etiología por determinar</option>
-                  <option>Infeccioso / parasitario: por confirmar</option>
-                  <option>Dermatológico: etiología por determinar</option>
-                  <option>Respiratorio: etiología por determinar</option>
-                  <option>Cardiovascular: por evaluar</option>
-                  <option>Urinario / renal: por evaluar</option>
-                  <option>Metabólico / endocrino: por evaluar</option>
-                  <option>Musculoesquelético: por evaluar</option>
-                  <option>Neurológico: por evaluar</option>
-                  <option>Otro diferencial a criterio del médico</option>
-                </select>
+                <textarea name="differential" rows="3" placeholder="Escribe la impresión clínica o los diagnósticos diferenciales"></textarea>
               </label>
               <p class="clinical-disclaimer">Este contenido es apoyo informativo y no constituye diagnóstico. Los antecedentes de raza no confirman enfermedad; el examen, las pruebas y la decisión final corresponden al médico veterinario. Ante dificultad respiratoria, colapso, convulsiones, sangrado abundante o dolor intenso, prioriza atención urgente.</p>
               <p class="resource-links">Referencias clínicas: <a href="https://www.merckvetmanual.com/" target="_blank" rel="noreferrer">Merck Veterinary Manual</a> · <a href="https://wsava.org/global-guidelines/" target="_blank" rel="noreferrer">Guías globales WSAVA</a></p>
@@ -259,14 +247,23 @@
             <div class="form-section">
               <div class="form-section-heading"><span class="step-number">04</span><div><h3>Fórmula médica</h3><p>Solo el médico tratante define medicamentos, dosis y duración.</p></div></div>
               <div class="medicine-warning"><strong>Prescripción responsable</strong><span>No se generan dosis ni medicamentos automáticos. Registra aquí la indicación que hayas determinado tras evaluar al paciente. Las cantidades y costos son estimaciones editables.</span></div>
+              <h4 class="prescription-heading">Exámenes solicitados</h4>
+              <label class="standalone-label" for="exam-select">Agregar examen (opcional)</label>
+              <div class="exam-picker"><select id="exam-select"><option value="">Selecciona un examen de la lista</option></select><button id="add-exam" class="button button-secondary" type="button">Agregar</button></div>
+              <div id="selected-exams" class="selected-exams"></div>
+              <h4 class="prescription-heading">Inyectología</h4>
+              <div id="injection-list" class="medicine-list"></div>
+              <button id="add-injection" class="button button-secondary" type="button">＋ Agregar inyectología</button>
+              <h4 class="prescription-heading">Medicación</h4>
               <div id="medicine-list" class="medicine-list"></div>
               <button id="add-medicine" class="button button-secondary" type="button">＋ Agregar medicamento</button>
               <div class="prescription-total"><span>Costo estimado según precios de inyectología</span><strong id="prescription-total">$0</strong></div>
-              <label class="standalone-label" for="exam-select">Exámenes solicitados (opcional)</label>
-              <div class="exam-picker"><select id="exam-select"><option value="">Selecciona un examen de la lista</option></select><button id="add-exam" class="button button-secondary" type="button">Agregar</button></div>
-              <div id="selected-exams" class="selected-exams"></div>
-              <label class="standalone-label" for="plan-select">Recomendación de seguimiento</label>
-              <select id="plan-select"><option>No especificada</option><option>Control según evolución</option><option>Control en 24 horas</option><option>Control en 48 horas</option><option>Control en 7 días</option><option>Remisión / valoración especializada</option></select>
+              <h4 class="prescription-heading">Alimentación</h4>
+              <label class="standalone-label">Alimentación indicada<textarea name="foodPlan" rows="2" placeholder="Indica alimento, cantidad y pauta alimentaria"></textarea></label>
+              <h4 class="prescription-heading">Recomendaciones</h4>
+              <label class="standalone-label">Indicaciones para el propietario<textarea name="recommendations" rows="3" placeholder="Escribe cuidados, indicaciones y recomendaciones para el paciente"></textarea></label>
+              <label class="standalone-label" for="plan-select">Control / seguimiento</label>
+              <select id="plan-select"><option>No especificado</option><option>Control según evolución</option><option>Control en 24 horas</option><option>Control en 48 horas</option><option>Control en 7 días</option><option>Remisión / valoración especializada</option></select>
               <div class="form-actions"><button class="button button-primary button-large" type="submit">Preparar historia y fórmula <span aria-hidden="true">→</span></button><span>Podrás editar los documentos y descargarlos antes de imprimirlos.</span></div>
             </div>
           </form>

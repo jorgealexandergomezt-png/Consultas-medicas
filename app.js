@@ -358,13 +358,14 @@
     result.append(fragment);
   }
 
-  function addMedicineRow() {
+  function addPrescriptionRow(type) {
     const row = document.createElement("div");
     row.className = "medicine-row";
+    row.dataset.prescriptionType = type;
     const options = prices.map((item, index) => ({ item, index })).filter(({ item }) => item.category === "Inyectología");
     const choices = options.map(({ item, index }) => `<option value="${index}">${escapeHtml(item.name)} · ${formatMoney(item.price)}/ml</option>`).join("");
     row.innerHTML = `
-      <label>Medicamento indicado
+      <label>${type === "injection" ? "Producto de inyectología" : "Medicamento indicado"}
         <input class="medicine-name" type="text" placeholder="Nombre según prescripción">
       </label>
       <label>Producto / precio de lista
@@ -393,12 +394,12 @@
       row.remove();
       updatePrescriptionTotal();
     });
-    $("#medicine-list").append(row);
+    $(`#${type === "injection" ? "injection-list" : "medicine-list"}`).append(row);
     updatePrescriptionTotal();
   }
 
-  function medicineData() {
-    return $$(".medicine-row").map((row) => {
+  function prescriptionData(container) {
+    return $$(".medicine-row", $(container)).map((row) => {
       const productValue = $(".medicine-product", row).value;
       const index = Number(productValue);
       const item = productValue ? prices[index] : null;
@@ -470,10 +471,13 @@
       ["Musculoesquelético", "system_musculoskeletal"], ["Nervioso", "system_neuro"],
       ["Ganglios linfáticos", "system_lymph"], ["Boca / cavidad oral", "system_oral"]
     ].map(([label, key]) => ({ label, value: data[key] || "No evaluado" }));
-    data.medicines = medicineData();
+    data.injections = prescriptionData("#injection-list");
+    data.medicines = prescriptionData("#medicine-list");
     data.exams = selectedExams.map((index) => prices[index]).filter(Boolean).map(({ name, group, price, vendor }) => ({ name, group, price, vendor }));
     data.differential = data.differential || "";
     data.plan = $("#plan-select").value;
+    data.foodPlan = data.foodPlan || "";
+    data.recommendations = data.recommendations || "";
     data.vet = activeUser.fullName || activeUser.username;
     data.degree = activeUser.degree || "";
     data.license = activeUser.license || "";
@@ -520,14 +524,15 @@
       <div class="print-section-title">SIGNOS CLÍNICOS</div><div>${escapeHtml(symptoms)}</div>
       <div class="print-signature"><div><span>Médico veterinario · ${escapeHtml(record.vet || "")}</span></div><div><span>Firma / sello profesional</span></div></div>
     </article>`;
-    const medicines = record.medicines || [];
-    const medicineRows = medicines.map((item) => `<tr>
+    const makePrescriptionRows = (items) => items.map((item) => `<tr>
       <td>${escapeHtml(item.name || "—")}${item.description ? `<br><small>${escapeHtml(item.description)}</small>` : ""}</td>
       <td>${escapeHtml(item.dose || "—")}${item.volume ? `<br><small>${escapeHtml(`${item.volume} ml por dosis`)}</small>` : ""}</td>
       <td>${escapeHtml(item.frequency ? `${item.frequency} vez/veces al día` : "—")}</td>
       <td>${escapeHtml(item.days ? `${item.days} días` : "—")}</td>
       <td>${escapeHtml(item.route || "—")}</td>
     </tr>`).join("");
+    const injectionRows = makePrescriptionRows(record.injections || []);
+    const medicineRows = makePrescriptionRows(record.medicines || []);
     const examRows = (record.exams || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.group)}</td><td>${escapeHtml(item.vendor)}</td></tr>`).join("");
     const formulaHtml = `<article class="print-sheet">
       <header class="print-header"><div><h1>KAHU VET</h1><p>Medicina · Peluquería · Spa · Cali, Colombia</p></div><span class="print-date">${escapeHtml(formatDate(record.consultDate))}</span></header>
@@ -536,10 +541,13 @@
       <div class="print-section-title">IMPRESIÓN CLÍNICA / DIFERENCIALES</div><div class="print-text">${escapeHtml(record.differential || "Definida por el médico tratante según examen e historia clínica.")}</div>
       <div class="print-section-title">EXÁMENES SOLICITADOS</div>
       ${examRows ? `<table class="print-table"><thead><tr><th>Examen</th><th>Área</th><th>Laboratorio</th></tr></thead><tbody>${examRows}</tbody></table>` : "<p>No se registraron exámenes.</p>"}
-      <div class="print-section-title">PRESCRIPCIÓN MÉDICA</div>
+      <div class="print-section-title">INYECTOLOGÍA</div>
+      ${injectionRows ? `<table class="print-table"><thead><tr><th>Producto</th><th>Dosis indicada</th><th>Frecuencia</th><th>Duración</th><th>Vía</th></tr></thead><tbody>${injectionRows}</tbody></table>` : "<p>No se registraron productos de inyectología.</p>"}
+      <div class="print-section-title">MEDICACIÓN</div>
       ${medicineRows ? `<table class="print-table"><thead><tr><th>Medicamento</th><th>Dosis indicada</th><th>Frecuencia</th><th>Duración</th><th>Vía</th></tr></thead><tbody>${medicineRows}</tbody></table>` : "<p>No se registraron medicamentos.</p>"}
+      <div class="print-section-title">ALIMENTACIÓN</div><div class="print-text">${escapeHtml([record.diet, record.foodPlan].filter((value) => value && value !== "No especificada").join(" · ") || "No especificada")}</div>
+      <div class="print-section-title">RECOMENDACIONES</div><div class="print-text">${escapeHtml([record.recommendations, record.plan && record.plan !== "No especificado" ? `Control / seguimiento: ${record.plan}` : ""].filter(Boolean).join("\n") || "No especificadas.")}</div>
       <p class="print-disclaimer">Las dosis e indicaciones de esta fórmula son diligenciadas y verificadas por el médico veterinario tratante.</p>
-      <div class="print-section-title">RECOMENDACIONES / CONTROL</div><div>${escapeHtml(record.plan || "No especificado")}</div>
       <div class="print-signature"><div><span>${escapeHtml(record.vet || "")}${record.license ? ` · T.P. ${escapeHtml(record.license)}` : ""}</span></div><div><span>Firma / sello profesional</span></div></div>
     </article>`;
     return historyHtml + formulaHtml;
@@ -1019,7 +1027,8 @@
     $("#medical-form").addEventListener("change", (event) => {
       if (event.target.name === "species" || event.target.name === "breed" || event.target.name === "symptoms") updateClinicalSupport();
     });
-    $("#add-medicine").addEventListener("click", addMedicineRow);
+    $("#add-medicine").addEventListener("click", () => addPrescriptionRow("medicine"));
+    $("#add-injection").addEventListener("click", () => addPrescriptionRow("injection"));
     $("#add-exam").addEventListener("click", addSelectedExam);
     $("#price-search").addEventListener("input", renderPrices);
     $("#price-category").addEventListener("change", renderPrices);
