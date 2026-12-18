@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1269bd">
+  <meta name="description" content="Portal interno de bienestar y atención clínica de Kahu Vet, Cali.">
+  <title>Kahu Vet | Portal clínico</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="precios.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main id="auth-screen" class="auth-screen">
+    <section class="auth-brand" aria-label="Kahu Vet">
+      <img src="WhatsApp%20Image%202026-10-07%20at%2018.23.38.jpeg" alt="Logo Kahu Vet">
+      <p class="eyebrow">CUIDAMOS DE QUIENES AMAS</p>
+      <h1>Bienvenido a <span>Kahu</span></h1>
+      <p>Un espacio para acompañar el cuidado y bienestar de tus pacientes.</p>
+      <div class="brand-pill">Medicina · Peluquería · Spa</div>
+    </section>
+
+    <section class="auth-card">
+      <div class="auth-tabs" role="tablist" aria-label="Acceso al portal">
+        <button class="auth-tab active" type="button" data-auth-tab="login" role="tab" aria-selected="true">Iniciar sesión</button>
+        <button class="auth-tab" type="button" data-auth-tab="register" role="tab" aria-selected="false">Registro</button>
+      </div>
+      <form id="login-form" class="form-stack">
+        <div>
+          <p class="eyebrow">PORTAL DEL EQUIPO</p>
+          <h2>Qué bueno tenerte aquí</h2>
+          <p class="muted">Ingresa con tu usuario y contraseña.</p>
+        </div>
+        <label>Usuario
+          <input name="username" autocomplete="username" required placeholder="Tu usuario o correo">
+        </label>
+        <label>Contraseña
+          <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-message" aria-live="polite"></p>
+        <button class="button button-primary button-wide" type="submit">Entrar al portal <span aria-hidden="true">→</span></button>
+        <p class="privacy-note">Acceso local para el equipo Kahu Vet. Las cuentas e historias se guardan en este navegador.</p>
+      </form>
+
+      <form id="register-form" class="form-stack" hidden>
+        <div>
+          <p class="eyebrow">NUEVO USUARIO</p>
+          <h2>Crear una cuenta</h2>
+          <p class="muted">Selecciona tu perfil y completa tus datos.</p>
+        </div>
+        <label>Tipo de usuario
+          <select name="role" id="register-role" required>
+            <option value="admin">Personal administrativo</option>
+            <option value="doctor">Médico veterinario</option>
+          </select>
+        </label>
+        <div id="doctor-fields" class="form-stack compact" hidden>
+          <label>Nombre completo
+            <input name="fullName" autocomplete="name" minlength="3">
+          </label>
+          <label>Título profesional
+            <input name="degree" placeholder="Médico veterinario">
+          </label>
+          <label>Tarjeta profesional
+            <input name="license" placeholder="Número de tarjeta">
+          </label>
+        </div>
+        <label>Correo electrónico
+          <input name="email" type="email" autocomplete="email" required>
+        </label>
+        <label>Crear contraseña
+          <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+          <small>Mínimo 8 caracteres.</small>
+        </label>
+        <label>Confirmar contraseña
+          <input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+        </label>
+        <label>Clave administrativa
+          <input name="adminKey" type="password" required>
+          <small>Solicítala a la administración de Kahu Vet.</small>
+        </label>
+        <p class="form-message" aria-live="polite"></p>
+        <button class="button button-primary button-wide" type="submit">Crear cuenta</button>
+        <p class="privacy-note">La clave administrativa está en el código público del sitio. No uses este portal público para datos sensibles.</p>
+      </form>
+    </section>
+  </main>
+
+  <section id="wellbeing-screen" class="wellbeing-screen" hidden>
+    <div class="wellbeing-card">
+      <div class="wellbeing-mark">KV</div>
+      <p class="eyebrow">UN MOMENTO PARA TI</p>
+      <h1>¿Cómo estás hoy?</h1>
+      <p class="muted">Cuidar también empieza por nosotros.</p>
+      <form id="wellbeing-form">
+        <fieldset class="mood-options">
+          <legend class="sr-only">Selecciona cómo te sientes</legend>
+          <label><input type="radio" name="mood" value="Muy bien" required><span>😊<b>Muy bien</b></span></label>
+          <label><input type="radio" name="mood" value="Bien"><span>🙂<b>Bien</b></span></label>
+          <label><input type="radio" name="mood" value="Regular"><span>😐<b>Regular</b></span></label>
+          <label><input type="radio" name="mood" value="Mal"><span>🫶<b>Mal</b></span></label>
+        </fieldset>
+        <button class="button button-primary button-wide" type="submit">Continuar <span aria-hidden="true">→</span></button>
+      </form>
+    </div>
+  </section>
+
+  <dialog id="quote-dialog" class="quote-dialog">
+    <button class="dialog-close" type="button" data-close-dialog="quote-dialog" aria-label="Cerrar">×</button>
+    <div class="quote-sparkle" aria-hidden="true">✦</div>
+    <p class="eyebrow">UN MENSAJE PARA HOY</p>
+    <blockquote id="daily-quote"></blockquote>
+    <p id="quote-author" class="quote-author"></p>
+    <button id="quote-continue" class="button button-primary" type="button">Ir al portal</button>
+  </dialog>
+
+  <div id="app-shell" class="app-shell" hidden>
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="#" data-view-link="home">
+        <img src="WhatsApp%20Image%202026-10-07%20at%2018.23.38.jpeg" alt="">
+        <span><strong>Kahu</strong><small>PORTAL CLÍNICO</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <button class="nav-link active" type="button" data-view="home"><span>⌂</span> Resumen del día</button>
+        <button class="nav-link" type="button" data-view="medical"><span>✚</span> Historial médico</button>
+        <button class="nav-link" type="button" data-view="prices"><span>▤</span> Precios</button>
+        <button class="nav-link" type="button" data-view="settings"><span>⚙</span> Configuración</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-chip"><span class="avatar" id="user-avatar">K</span><span><strong id="user-name">Equipo Kahu</strong><small id="user-role">Personal</small></span></div>
+        <button id="logout-button" class="logout-button" type="button">↪ <span>Cerrar sesión</span></button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button id="mobile-menu" class="mobile-menu" type="button" aria-label="Abrir menú">☰</button>
+        <a class="topbar-brand" href="#" data-view-link="home"><img src="WhatsApp%20Image%202026-10-07%20at%2018.23.38.jpeg" alt=""><strong>Kahu</strong></a>
+        <div><p class="eyebrow">KAHU VET · CALI</p><h1 id="page-title">Resumen del día</h1></div>
+        <div class="topbar-date" id="today-label"></div>
+      </header>
+
+      <main class="page-content">
+        <section id="view-home" class="view active">
+          <div class="welcome-banner">
+            <div><p class="eyebrow">UN DÍA A LA VEZ</p><h2 id="welcome-title">Hola, equipo Kahu 👋</h2><p>Un cuidado atento puede cambiarles el día.</p></div>
+            <div class="banner-icon" aria-hidden="true">🐾</div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card"><span class="stat-icon blue">✚</span><div><strong id="today-count">0</strong><span>Consultas hoy</span></div></article>
+            <article class="stat-card"><span class="stat-icon green">♡</span><div><strong id="history-count">0</strong><span>Historias guardadas</span></div></article>
+            <article class="stat-card"><span class="stat-icon orange">▤</span><div><strong id="price-count">0</strong><span>Precios disponibles</span></div></article>
+          </div>
+          <div class="section-heading"><div><p class="eyebrow">ACCESOS RÁPIDOS</p><h2>¿Qué necesitas hacer?</h2></div></div>
+          <div class="quick-grid">
+            <button type="button" class="quick-card" data-view="medical"><span class="quick-icon blue">✚</span><strong>Nueva consulta</strong><span>Crear historia y fórmula clínica</span><b>Empezar →</b></button>
+            <button type="button" class="quick-card" data-view="prices"><span class="quick-icon green">▤</span><strong>Consultar precios</strong><span>Buscar servicios, exámenes y productos</span><b>Ver precios →</b></button>
+            <button type="button" class="quick-card" data-view="settings"><span class="quick-icon purple">◷</span><strong>Historias clínicas</strong><span>Revisar consultas guardadas</span><b>Abrir historial →</b></button>
+          </div>
+          <div class="section-heading recent-heading"><div><p class="eyebrow">ACTIVIDAD RECIENTE</p><h2>Consultas recientes</h2></div><button class="text-button" type="button" data-view="settings">Ver historial completo →</button></div>
+          <div id="recent-consults" class="recent-list"></div>
+        </section>
+
+        <section id="view-medical" class="view" hidden>
+          <div class="page-intro"><div><p class="eyebrow">REGISTRO CLÍNICO</p><h2>Nueva historia clínica</h2><p>Completa la valoración y genera los documentos para el paciente.</p></div><span class="badge-soft">Historia + fórmula</span></div>
+          <form id="medical-form">
+            <div class="form-section">
+              <div class="form-section-heading"><span class="step-number">01</span><div><h3>Consulta y paciente</h3><p>Datos de identificación y motivo de consulta.</p></div></div>
+              <div class="form-grid">
+                <label>Fecha de consulta<input name="consultDate" type="date" required></label>
+                <label>Propietario<input name="owner" required placeholder="Nombre completo"></label>
+                <label>Teléfono del propietario<input name="ownerPhone" type="tel" placeholder="Número de contacto"></label>
+                <label>Nombre de la mascota<input name="pet" required placeholder="Nombre"></label>
+                <label>Especie<select name="species" required><option value="">Selecciona</option><option>Perro</option><option>Gato</option></select></label>
+                <label>Raza<select name="breed"><option value="">Selecciona</option><option>Mestizo / otra</option><option>Labrador Retriever</option><option>Pastor Alemán</option><option>Golden Retriever</option><option>French Bulldog</option><option>Bulldog Inglés</option><option>Pug</option><option>Boxer</option><option>Beagle</option><option>Chihuahua</option><option>Shih Tzu</option><option>Yorkshire Terrier</option><option>Border Collie</option><option>Rottweiler</option><option>Persa</option><option>Siamés</option><option>Maine Coon</option><option>British Shorthair</option><option>Ragdoll</option><option>Doméstico de pelo corto</option><option>Doméstico de pelo largo</option></select></label>
+                <label>Edad<input name="age" type="number" min="0" step="0.1" placeholder="Edad"></label>
+                <label>Unidad de edad<select name="ageUnit"><option>años</option><option>meses</option></select></label>
+                <label>Sexo<select name="sex"><option value="">Selecciona</option><option>Hembra</option><option>Macho</option></select></label>
+                <label>Estado reproductivo<select name="reproductive"><option>No especificado</option><option>Entero</option><option>Esterilizado / castrado</option></select></label>
+                <label>Color<input name="color" placeholder="Color / señas particulares"></label>
+                <label class="span-2">Motivo de consulta<textarea name="reason" rows="2" required placeholder="¿Qué motivo trae hoy a consulta?"></textarea></label>
+                <label class="span-2">Anamnesis<textarea name="anamnesis" rows="3" placeholder="Historia del problema, evolución y observaciones del tutor"></textarea></label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-heading"><span class="step-number">02</span><div><h3>Antecedentes y signos vitales</h3><p>Registro clínico de la valoración.</p></div></div>
+              <div class="form-grid">
+                <label>Peso (kg)<input name="weight" type="number" min="0" step="0.01" placeholder="kg"></label>
+                <label>Temperatura (°C)<input name="temperature" type="number" min="30" max="45" step="0.1" placeholder="°C"></label>
+                <label>Frecuencia cardíaca (lpm)<input name="heartRate" type="number" min="0" placeholder="lpm"></label>
+                <label>Frecuencia respiratoria (rpm)<input name="respRate" type="number" min="0" placeholder="rpm"></label>
+                <label>Pulso<select name="pulse"><option>No evaluado</option><option>Normal</option><option>Débil</option><option>Fuerte</option><option>Irregular</option></select></label>
+                <label>Mucosas<select name="mucosa"><option>No evaluadas</option><option>Rosadas</option><option>Pálidas</option><option>Congestionadas</option><option>Ictéricas</option><option>Cianóticas</option></select></label>
+                <label>Tiempo de llenado capilar<select name="crt"><option>No evaluado</option><option>&lt; 2 segundos</option><option>≥ 2 segundos</option></select></label>
+                <label>Hidratación<select name="hydration"><option>No evaluada</option><option>Normal</option><option>Deshidratación leve</option><option>Deshidratación moderada</option><option>Deshidratación severa</option></select></label>
+                <label>Condición corporal<select name="bcs"><option>No evaluada</option><option>1/9 - Muy delgado</option><option>2/9 - Delgado</option><option>3/9 - Bajo ideal</option><option>4/9 - Ideal</option><option>5/9 - Ideal</option><option>6/9 - Sobrepeso leve</option><option>7/9 - Sobrepeso</option><option>8/9 - Obeso</option><option>9/9 - Obesidad severa</option></select></label>
+                <label>Vacunación<select name="vaccination"><option>No especificada</option><option>Al día</option><option>Incompleta</option><option>Vencida</option><option>Sin vacunar</option></select></label>
+                <label>Desparasitación<select name="deworming"><option>No especificada</option><option>Al día</option><option>Vencida</option><option>Sin desparasitar</option></select></label>
+                <label>Alimentación<select name="diet"><option>No especificada</option><option>Concentrado</option><option>Alimento húmedo</option><option>Dieta casera formulada</option><option>Dieta cruda</option><option>Mixta</option></select></label>
+                <label>Antecedentes relevantes<select name="medicalHistory"><option>No reportados</option><option>Enfermedad crónica</option><option>Cirugía previa</option><option>Alergias conocidas</option><option>Tratamiento actual</option><option>Otros antecedentes</option></select></label>
+              </div>
+              <label class="standalone-label">Examen físico por sistemas</label>
+              <div class="systems-grid">
+                <label>Sistema tegumentario<select name="system_skin"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Ojos y oídos<select name="system_senses"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Cardiovascular<select name="system_cardio"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Respiratorio<select name="system_resp"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Digestivo<select name="system_digestive"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Urinario / reproductivo<select name="system_urinary"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Musculoesquelético<select name="system_musculoskeletal"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Nervioso<select name="system_neuro"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Ganglios linfáticos<select name="system_lymph"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+                <label>Boca / cavidad oral<select name="system_oral"><option>No evaluado</option><option>Sin hallazgos</option><option>Hallazgo anormal</option></select></label>
+              </div>
+              <fieldset class="check-fieldset">
+                <legend>Signos clínicos observados</legend>
+                <div class="check-grid">
+                  <label><input type="checkbox" name="symptoms" value="Vómito">Vómito</label>
+                  <label><input type="checkbox" name="symptoms" value="Diarrea">Diarrea</label>
+                  <label><input type="checkbox" name="symptoms" value="Tos">Tos</label>
+                  <label><input type="checkbox" name="symptoms" value="Estornudos">Estornudos</label>
+                  <label><input type="checkbox" name="symptoms" value="Prurito">Prurito</label>
+                  <label><input type="checkbox" name="symptoms" value="Lesiones cutáneas">Lesiones cutáneas</label>
+                  <label><input type="checkbox" name="symptoms" value="Disminución del apetito">Disminución del apetito</label>
+                  <label><input type="checkbox" name="symptoms" value="Letargo">Letargo</label>
+                  <label><input type="checkbox" name="symptoms" value="Dolor">Dolor</label>
+                  <label><input type="checkbox" name="symptoms" value="Dificultad respiratoria">Dificultad respiratoria</label>
+                  <label><input type="checkbox" name="symptoms" value="Aumento de sed u orina">Aumento de sed u orina</label>
+                  <label><input type="checkbox" name="symptoms" value="Ninguno de los anteriores">Ninguno de los anteriores</label>
+                </div>
+              </fieldset>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-heading"><span class="step-number">03</span><div><h3>Apoyo para la valoración</h3><p>Temas orientativos para considerar durante el examen.</p></div></div>
+              <div id="clinical-support" class="support-panel"><p>Selecciona especie, raza y signos para ver temas generales de valoración.</p></div>
+              <label class="standalone-label">Impresión clínica / diagnósticos diferenciales
+                <select name="differential">
+                  <option>No establecido; pendiente de valoración médica</option>
+                  <option>Gastrointestinal: etiología por determinar</option>
+                  <option>Infeccioso / parasitario: por confirmar</option>
+                  <option>Dermatológico: etiología por determinar</option>
+                  <option>Respiratorio: etiología por determinar</option>
+                  <option>Cardiovascular: por evaluar</option>
+                  <option>Urinario / renal: por evaluar</option>
+                  <option>Metabólico / endocrino: por evaluar</option>
+                  <option>Musculoesquelético: por evaluar</option>
+                  <option>Neurológico: por evaluar</option>
+                  <option>Otro diferencial a criterio del médico</option>
+                </select>
+              </label>
+              <p class="clinical-disclaimer">Este contenido es apoyo informativo y no constituye diagnóstico. Los antecedentes de raza no confirman enfermedad; el examen, las pruebas y la decisión final corresponden al médico veterinario. Ante dificultad respiratoria, colapso, convulsiones, sangrado abundante o dolor intenso, prioriza atención urgente.</p>
+              <p class="resource-links">Referencias clínicas: <a href="https://www.merckvetmanual.com/" target="_blank" rel="noreferrer">Merck Veterinary Manual</a> · <a href="https://wsava.org/global-guidelines/" target="_blank" rel="noreferrer">Guías globales WSAVA</a></p>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-heading"><span class="step-number">04</span><div><h3>Fórmula médica</h3><p>Solo el médico tratante define medicamentos, dosis y duración.</p></div></div>
+              <div class="medicine-warning"><strong>Prescripción responsable</strong><span>No se generan dosis ni medicamentos automáticos. Registra aquí la indicación que hayas determinado tras evaluar al paciente. Las cantidades y costos son estimaciones editables.</span></div>
+              <div id="medicine-list" class="medicine-list"></div>
+              <button id="add-medicine" class="button button-secondary" type="button">＋ Agregar medicamento</button>
+              <div class="prescription-total"><span>Costo estimado según precios de inyectología</span><strong id="prescription-total">$0</strong></div>
+              <label class="standalone-label" for="exam-select">Exámenes solicitados (opcional)</label>
+              <div class="exam-picker"><select id="exam-select"><option value="">Selecciona un examen de la lista</option></select><button id="add-exam" class="button button-secondary" type="button">Agregar</button></div>
+              <div id="selected-exams" class="selected-exams"></div>
+              <label class="standalone-label" for="plan-select">Recomendación de seguimiento</label>
+              <select id="plan-select"><option>No especificada</option><option>Control según evolución</option><option>Control en 24 horas</option><option>Control en 48 horas</option><option>Control en 7 días</option><option>Remisión / valoración especializada</option></select>
+              <div class="form-actions"><button class="button button-primary button-large" type="submit">Generar fórmula e historia clínica <span aria-hidden="true">→</span></button><span>Se guardará la historia y se abrirá la impresión para guardar como PDF.</span></div>
+            </div>
+          </form>
+        </section>
+
+        <section id="view-prices" class="view" hidden>
+          <div class="page-intro"><div><p class="eyebrow">LISTA DE PRECIOS</p><h2>Servicios y productos</h2><p>Valores de cliente cargados desde el archivo de precios Kahu.</p></div><span id="price-total-badge" class="badge-soft"></span></div>
+          <div class="price-notice"><strong>Nota sobre consultas:</strong> el Excel proporcionado no contiene un valor identificable para consulta médica o peluquería/spa. No se asignaron precios estimados.</div>
+          <div class="price-toolbar">
+            <label class="search-field"><span aria-hidden="true">⌕</span><input id="price-search" type="search" placeholder="Buscar por nombre, detalle o laboratorio" aria-label="Buscar precios"></label>
+            <label class="filter-label">Categoría<select id="price-category"><option value="Todas">Todas las categorías</option></select></label>
+          </div>
+          <div id="price-results" class="price-results"></div>
+        </section>
+
+        <section id="view-settings" class="view" hidden>
+          <div class="page-intro"><div><p class="eyebrow">CUENTA Y ARCHIVO</p><h2>Configuración</h2><p>Administra tu acceso y consulta las historias guardadas en este navegador.</p></div></div>
+          <div class="settings-grid">
+            <article class="settings-card">
+              <p class="eyebrow">DATOS DE ACCESO</p><h3>Tu cuenta</h3>
+              <form id="username-form" class="form-stack compact">
+                <label>Usuario<input name="username" required minlength="3"></label>
+                <button class="button button-secondary" type="submit">Actualizar usuario</button>
+              </form>
+              <hr>
+              <form id="password-form" class="form-stack compact">
+                <label>Contraseña actual<input name="currentPassword" type="password" required autocomplete="current-password"></label>
+                <label>Nueva contraseña<input name="newPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+                <label>Confirmar nueva contraseña<input name="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+                <button class="button button-secondary" type="submit">Cambiar contraseña</button>
+              </form>
+            </article>
+            <article class="settings-card storage-card">
+              <p class="eyebrow">IMPORTANTE</p><h3>Almacenamiento local</h3>
+              <p>Las cuentas, preferencias e historias se guardan solo en este navegador y dispositivo. No se sincronizan ni constituyen un sistema seguro de historia clínica.</p>
+              <p>Para uso clínico real, implementa autenticación y almacenamiento cifrado con controles de acceso, copias de seguridad y cumplimiento de las normas de protección de datos aplicables en Colombia.</p>
+              <button id="logout-button-settings" class="button button-quiet" type="button">Cerrar sesión</button>
+            </article>
+          </div>
+          <div class="history-section">
+            <div class="section-heading"><div><p class="eyebrow">ARCHIVO LOCAL</p><h2>Historias clínicas guardadas</h2></div><span id="history-count-badge" class="badge-soft">0 historias</span></div>
+            <label class="search-field history-search"><span aria-hidden="true">⌕</span><input id="history-search" type="search" placeholder="Buscar por mascota o propietario"></label>
+            <div id="history-results" class="history-list"></div>
+          </div>
+        </section>
+      </main>
+      <footer class="footer"><span>Kahu Vet · Cali, Colombia</span><span>Portal interno · Los datos permanecen en este dispositivo</span></footer>
+    </div>
+  </div>
+
+  <dialog id="record-dialog" class="record-dialog">
+    <button class="dialog-close" type="button" data-close-dialog="record-dialog" aria-label="Cerrar">×</button>
+    <div id="record-detail"></div>
+    <div class="dialog-actions"><button id="record-print" class="button button-primary" type="button">Abrir / guardar PDF</button><button class="button button-secondary" type="button" data-close-dialog="record-dialog">Cerrar</button></div>
+  </dialog>
+
+  <div id="print-area" aria-hidden="true"></div>
+</body>
+</html>
