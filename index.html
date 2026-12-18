@@ -173,7 +173,7 @@
                 <label>Propietario<input name="owner" required placeholder="Nombre completo"></label>
                 <label>Teléfono del propietario<input name="ownerPhone" type="tel" placeholder="Número de contacto"></label>
                 <label>Nombre de la mascota<input name="pet" required placeholder="Nombre"></label>
-                <label>Especie<select name="species" required><option value="">Selecciona</option><option>Perro</option><option>Gato</option></select></label>
+                <label>Especie<select name="species" required><option value="">Selecciona</option><option>Canino</option><option>Felino</option><option>Ave</option><option>Roedor</option><option>Reptil</option><option>Otro</option></select></label>
                 <label>Raza<select name="breed"><option value="">Selecciona</option><option>Mestizo / otra</option><option>Labrador Retriever</option><option>Pastor Alemán</option><option>Golden Retriever</option><option>French Bulldog</option><option>Bulldog Inglés</option><option>Pug</option><option>Boxer</option><option>Beagle</option><option>Chihuahua</option><option>Shih Tzu</option><option>Yorkshire Terrier</option><option>Border Collie</option><option>Rottweiler</option><option>Persa</option><option>Siamés</option><option>Maine Coon</option><option>British Shorthair</option><option>Ragdoll</option><option>Doméstico de pelo corto</option><option>Doméstico de pelo largo</option></select></label>
                 <label>Edad<input name="age" type="number" min="0" step="0.1" placeholder="Edad"></label>
                 <label>Unidad de edad<select name="ageUnit"><option>años</option><option>meses</option></select></label>
@@ -267,7 +267,7 @@
               <div id="selected-exams" class="selected-exams"></div>
               <label class="standalone-label" for="plan-select">Recomendación de seguimiento</label>
               <select id="plan-select"><option>No especificada</option><option>Control según evolución</option><option>Control en 24 horas</option><option>Control en 48 horas</option><option>Control en 7 días</option><option>Remisión / valoración especializada</option></select>
-              <div class="form-actions"><button class="button button-primary button-large" type="submit">Generar fórmula e historia clínica <span aria-hidden="true">→</span></button><span>Se guardará la historia y se abrirá la impresión para guardar como PDF.</span></div>
+              <div class="form-actions"><button class="button button-primary button-large" type="submit">Preparar historia y fórmula <span aria-hidden="true">→</span></button><span>Podrás editar los documentos y descargarlos antes de imprimirlos.</span></div>
             </div>
           </form>
         </section>
@@ -299,6 +299,16 @@
                 <button class="button button-secondary" type="submit">Cambiar contraseña</button>
               </form>
             </article>
+            <article id="admin-settings" class="settings-card" hidden>
+              <p class="eyebrow">ADMINISTRACIÓN</p><h3>Clave para crear usuarios</h3>
+              <form id="admin-key-form" class="form-stack compact">
+                <label>Clave administrativa actual<input name="currentAdminKey" type="password" required autocomplete="current-password"></label>
+                <label>Nueva clave administrativa<input name="newAdminKey" type="password" minlength="8" required autocomplete="new-password"></label>
+                <label>Confirmar nueva clave<input name="confirmAdminKey" type="password" minlength="8" required autocomplete="new-password"></label>
+                <button class="button button-secondary" type="submit">Cambiar clave administrativa</button>
+                <p class="privacy-note">La clave controla el registro de nuevas cuentas y se guarda en este navegador.</p>
+              </form>
+            </article>
             <article class="settings-card storage-card">
               <p class="eyebrow">IMPORTANTE</p><h3>Almacenamiento local</h3>
               <p>Las cuentas, preferencias e historias se guardan solo en este navegador y dispositivo. No se sincronizan ni constituyen un sistema seguro de historia clínica.</p>
@@ -319,10 +329,9 @@
 
   <dialog id="record-dialog" class="record-dialog">
     <button class="dialog-close" type="button" data-close-dialog="record-dialog" aria-label="Cerrar">×</button>
-    <div id="record-detail"></div>
-    <div class="dialog-actions"><button id="record-print" class="button button-primary" type="button">Abrir / guardar PDF</button><button class="button button-secondary" type="button" data-close-dialog="record-dialog">Cerrar</button></div>
+    <div class="document-editor-heading"><p class="eyebrow">VISTA PREVIA EDITABLE</p><h2>Historia clínica y fórmula</h2><p>Haz clic en el texto para editarlo. Descarga el documento cuando esté listo; podrás imprimirlo desde el archivo.</p></div>
+    <div id="document-editor" class="document-editor" contenteditable="true" aria-label="Historia clínica y fórmula editables"></div>
+    <div class="dialog-actions"><button id="record-download" class="button button-primary" type="button">Descargar documento HTML</button><button class="button button-secondary" type="button" data-close-dialog="record-dialog">Cerrar</button></div>
   </dialog>
-
-  <div id="print-area" aria-hidden="true"></div>
 </body>
 </html>

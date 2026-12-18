@@ -6,7 +6,9 @@
   const STORAGE = {
     users: "kv_portal_users_v1",
     records: "kv_portal_records_v1",
-    session: "kv_portal_session_v1"
+    session: "kv_portal_session_v1",
+    adminKey: "kv_portal_admin_key_v1",
+    lastQuote: "kv_portal_last_quote_v1"
   };
   const HASH_ITERATIONS = 210000;
   const prices = Array.isArray(window.KV_PRICES) ? window.KV_PRICES : [];
@@ -84,6 +86,40 @@
     toast.className = `toast visible ${type}`;
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 5000);
+  }
+
+  async function registrationKeyMatches(key) {
+    const credentials = readStore(STORAGE.adminKey, null);
+    return credentials ? passwordMatches(key, credentials) : key === ADMIN_REGISTRATION_KEY;
+  }
+
+  async function updateAdminKey(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (activeUser?.role !== "admin" || !form.reportValidity()) return;
+    const current = form.elements.currentAdminKey.value;
+    const next = form.elements.newAdminKey.value;
+    if (!(await registrationKeyMatches(current))) {
+      showToast("La clave administrativa actual no es correcta.", "error");
+      return;
+    }
+    if (next !== form.elements.confirmAdminKey.value) {
+      showToast("La nueva clave y su confirmación no coinciden.", "error");
+      return;
+    }
+    try {
+      const credentials = await hashPassword(next);
+      if (!writeStore(STORAGE.adminKey, {
+        passwordSalt: credentials.salt,
+        passwordHash: credentials.hash,
+        passwordIterations: credentials.iterations
+      })) return;
+      form.reset();
+      showToast("Clave administrativa actualizada.", "success");
+    } catch (error) {
+      console.error("No se pudo cambiar la clave administrativa", error);
+      showToast(error.message || "No fue posible cambiar la clave administrativa.", "error");
+    }
   }
 
   function readStore(key, fallback) {
@@ -195,6 +231,8 @@
     $("#today-label").textContent = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
     $("#medical-form").elements.consultDate.value = dateInputValue();
     $("#username-form").elements.username.value = activeUser.username;
+    $("#admin-settings").hidden = activeUser.role !== "admin";
+    $("#admin-key-form").reset();
     populatePriceSelects();
     renderPrices();
     renderHistory();
@@ -235,7 +273,7 @@
     items.slice(0, 5).forEach((record) => {
       const row = document.createElement("div");
       row.className = "recent-item";
-      row.innerHTML = `<span class="pet-avatar">${record.species === "Gato" ? "🐈" : "🐕"}</span><div class="recent-meta"><strong>${escapeHtml(record.pet || "Paciente")} · ${escapeHtml(record.owner || "Propietario")}</strong><span>${escapeHtml(record.species || "")}${record.breed ? ` · ${escapeHtml(record.breed)}` : ""}</span></div><span class="recent-date">${escapeHtml(formatDate(record.consultDate))}</span>`;
+      row.innerHTML = `<span class="pet-avatar">${speciesIcon(record.species)}</span><div class="recent-meta"><strong>${escapeHtml(record.pet || "Paciente")} · ${escapeHtml(record.owner || "Propietario")}</strong><span>${escapeHtml(record.species || "")}${record.breed ? ` · ${escapeHtml(record.breed)}` : ""}</span></div><span class="recent-date">${escapeHtml(formatDate(record.consultDate))}</span>`;
       recent.append(row);
     });
   }
@@ -252,6 +290,13 @@
 
   function formatMoney(value) {
     return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(value) || 0);
+  }
+
+  function speciesIcon(species) {
+    return {
+      Canino: "🐕", Perro: "🐕", Felino: "🐈", Gato: "🐈",
+      Ave: "🐦", Roedor: "🐹", Reptil: "🦎"
+    }[species] || "🐾";
   }
 
   function populatePriceSelects() {
@@ -443,7 +488,6 @@
   }
 
   function makePrintHtml(record) {
-    const logo = "WhatsApp%20Image%202026-10-07%20at%2018.23.38.jpeg";
     const patient = `<div class="print-grid">
       ${printField("Paciente", record.pet)}${printField("Especie", record.species)}
       ${printField("Raza", record.breed)}${printField("Sexo", [record.sex, record.reproductive].filter(Boolean).join(" · "))}
@@ -466,7 +510,7 @@
     const systems = (record.systems || []).map((item) => `<tr><td>${escapeHtml(item.label)}</td><td>${escapeHtml(item.value)}</td></tr>`).join("");
     const symptoms = (record.symptoms || []).length ? record.symptoms.join(", ") : "No reportados";
     const historyHtml = `<article class="print-sheet">
-      <header class="print-header"><img src="${logo}" alt=""><div><h1>KAHU VET</h1><p>Medicina · Peluquería · Spa · Cali, Colombia</p></div><span class="print-date">${escapeHtml(formatDate(record.consultDate))}</span></header>
+      <header class="print-header"><div><h1>KAHU VET</h1><p>Medicina · Peluquería · Spa · Cali, Colombia</p></div><span class="print-date">${escapeHtml(formatDate(record.consultDate))}</span></header>
       <h2 class="print-title">Historia Clínica Veterinaria</h2><div class="print-rule"></div>
       ${patient}${background}
       <div class="print-section-title">MOTIVO DE CONSULTA</div><div class="print-text">${escapeHtml(record.reason || "No registrado")}</div>
@@ -483,37 +527,68 @@
       <td>${escapeHtml(item.frequency ? `${item.frequency} vez/veces al día` : "—")}</td>
       <td>${escapeHtml(item.days ? `${item.days} días` : "—")}</td>
       <td>${escapeHtml(item.route || "—")}</td>
-      <td>${item.unitPrice ? `${formatMoney(item.unitPrice)}/ml` : "—"}</td>
-      <td>${item.cost ? formatMoney(item.cost) : "No calculado"}</td>
     </tr>`).join("");
-    const estimatedMedicineTotal = medicines.reduce((sum, item) => sum + (Number(item.cost) || 0), 0);
-    const examRows = (record.exams || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.group)}</td><td>${escapeHtml(item.vendor)}</td><td>${formatMoney(item.price)}</td></tr>`).join("");
+    const examRows = (record.exams || []).map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${escapeHtml(item.group)}</td><td>${escapeHtml(item.vendor)}</td></tr>`).join("");
     const formulaHtml = `<article class="print-sheet">
-      <header class="print-header"><img src="${logo}" alt=""><div><h1>KAHU VET</h1><p>Medicina · Peluquería · Spa · Cali, Colombia</p></div><span class="print-date">${escapeHtml(formatDate(record.consultDate))}</span></header>
+      <header class="print-header"><div><h1>KAHU VET</h1><p>Medicina · Peluquería · Spa · Cali, Colombia</p></div><span class="print-date">${escapeHtml(formatDate(record.consultDate))}</span></header>
       <h2 class="print-title">FÓRMULA MÉDICA</h2><div class="print-rule"></div>
       ${patient}
       <div class="print-section-title">IMPRESIÓN CLÍNICA / DIFERENCIALES</div><div class="print-text">${escapeHtml(record.differential || "Definida por el médico tratante según examen e historia clínica.")}</div>
       <div class="print-section-title">EXÁMENES SOLICITADOS</div>
-      ${examRows ? `<table class="print-table"><thead><tr><th>Examen</th><th>Área</th><th>Laboratorio</th><th>Precio</th></tr></thead><tbody>${examRows}</tbody></table>` : "<p>No se registraron exámenes en esta consulta.</p>"}
+      ${examRows ? `<table class="print-table"><thead><tr><th>Examen</th><th>Área</th><th>Laboratorio</th></tr></thead><tbody>${examRows}</tbody></table>` : "<p>No se registraron exámenes.</p>"}
       <div class="print-section-title">PRESCRIPCIÓN MÉDICA</div>
-      ${medicineRows ? `<table class="print-table"><thead><tr><th>Medicamento</th><th>Dosis indicada</th><th>Frecuencia</th><th>Duración</th><th>Vía</th><th>Precio lista</th><th>Costo estimado</th></tr></thead><tbody>${medicineRows}</tbody></table><p><strong>Costo estimado de medicamentos:</strong> ${estimatedMedicineTotal ? formatMoney(estimatedMedicineTotal) : "No calculado"}</p>` : "<p>No se registraron medicamentos.</p>"}
-      <p class="print-disclaimer">Las dosis e indicaciones de esta fórmula son diligenciadas y verificadas por el médico veterinario tratante. El cálculo de costo es un estimado del precio de lista de producto inyectable por ml; no determina una dosis ni reemplaza la dispensación y facturación clínica.</p>
+      ${medicineRows ? `<table class="print-table"><thead><tr><th>Medicamento</th><th>Dosis indicada</th><th>Frecuencia</th><th>Duración</th><th>Vía</th></tr></thead><tbody>${medicineRows}</tbody></table>` : "<p>No se registraron medicamentos.</p>"}
+      <p class="print-disclaimer">Las dosis e indicaciones de esta fórmula son diligenciadas y verificadas por el médico veterinario tratante.</p>
       <div class="print-section-title">RECOMENDACIONES / CONTROL</div><div>${escapeHtml(record.plan || "No especificado")}</div>
       <div class="print-signature"><div><span>${escapeHtml(record.vet || "")}${record.license ? ` · T.P. ${escapeHtml(record.license)}` : ""}</span></div><div><span>Firma / sello profesional</span></div></div>
     </article>`;
     return historyHtml + formulaHtml;
   }
 
-  function openPrint(record) {
-    const previousTitle = document.title;
-    document.title = `Kahu Vet - ${record.pet || "Paciente"} - ${record.consultDate || ""}`;
-    $("#print-area").innerHTML = makePrintHtml(record);
-    $("#print-area").setAttribute("aria-hidden", "false");
-    window.setTimeout(() => {
-      window.print();
-      $("#print-area").setAttribute("aria-hidden", "true");
-    }, 100);
-    window.addEventListener("afterprint", () => { document.title = previousTitle; }, { once: true });
+  function openRecordEditor(record) {
+    activeRecord = record;
+    $("#document-editor").innerHTML = makePrintHtml(record);
+    $("#record-dialog").showModal();
+  }
+
+  function downloadDocument() {
+    if (!activeRecord) return;
+    const content = $("#document-editor").innerHTML;
+    const styles = `
+      @page { size: A4; margin: 0; }
+      body { margin: 0; background: #e9eef2; color: #15191e; font: 10px/1.45 Arial, sans-serif; }
+      .document { width: 210mm; margin: 18px auto; background: white; }
+      .print-sheet { position: relative; min-height: 297mm; padding: 13mm 15mm; background: white; page-break-after: always; }
+      .print-sheet:last-child { page-break-after: auto; }
+      .print-header { display: grid; grid-template-columns: 1fr 60px; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #222; }
+      .print-header h1 { margin: 0; text-align: center; font-size: 17px; letter-spacing: .04em; }
+      .print-header p { margin: 3px 0 0; text-align: center; font-size: 8px; }
+      .print-date { align-self: start; text-align: right; font-size: 8px; }
+      .print-title { margin: 12px 0 7px; text-align: center; font-size: 15px; }
+      .print-rule { height: 4px; margin: 7px 0; background: #61bf72; }
+      .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 18px; padding: 7px 0; }
+      .print-grid p { margin: 0; }
+      .print-section-title { padding: 5px 8px; margin: 12px 0 6px; background: #e8f4e9; font-weight: 700; }
+      .print-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+      .print-table { width: 100%; border-collapse: collapse; }
+      .print-table th, .print-table td { padding: 5px 6px; border: 1px solid #707070; text-align: left; vertical-align: top; }
+      .print-table th { background: #f0f3f4; }
+      .print-signature { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 45px; text-align: center; }
+      .print-signature span { display: block; padding-top: 6px; border-top: 1px solid #555; }
+      .print-disclaimer { margin-top: 14px; color: #555; font-size: 8px; }
+      @media print { body { background: #fff; } .document { width: auto; margin: 0; } .print-sheet { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+    `;
+    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kahu Vet - ${escapeHtml(activeRecord.pet || "Paciente")}</title><style>${styles}</style></head><body><main class="document">${content}</main></body></html>`;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Kahu-Vet-${(activeRecord.pet || "Paciente").replace(/[^a-z0-9-]/gi, "-")}-${activeRecord.consultDate || "consulta"}.html`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Documento descargado. Puedes editarlo o imprimirlo desde el archivo HTML.", "success");
   }
 
   function generateClinicalRecord(event) {
@@ -528,8 +603,8 @@
     $("#selected-exams").replaceChildren();
     renderHome();
     renderHistory();
-    showToast("Historia guardada. En el diálogo de impresión elige «Guardar como PDF».", "success");
-    openPrint(record);
+    showToast("Historia guardada. Revisa y edita los documentos antes de descargarlos.", "success");
+    openRecordEditor(record);
   }
 
   function renderHistory() {
@@ -547,26 +622,19 @@
     filtered.forEach((record) => {
       const row = document.createElement("article");
       row.className = "history-item";
-      row.innerHTML = `<span class="pet-avatar">${record.species === "Gato" ? "🐈" : "🐕"}</span>
+      row.innerHTML = `<span class="pet-avatar">${speciesIcon(record.species)}</span>
         <div class="history-meta"><strong>${escapeHtml(record.pet || "Paciente")} · ${escapeHtml(record.owner || "Propietario")}</strong>
         <span>${escapeHtml(record.species || "")}${record.breed ? ` · ${escapeHtml(record.breed)}` : ""} · ${escapeHtml(formatDate(record.consultDate))}</span>
         <span class="history-subline">${escapeHtml(record.reason || "Motivo no registrado")}</span></div>
-        <div class="history-actions"><button class="button button-secondary open-record" type="button">Abrir</button><button class="button button-primary download-record" type="button">Descargar PDF</button></div>`;
+        <div class="history-actions"><button class="button button-secondary open-record" type="button">Abrir</button><button class="button button-primary download-record" type="button">Editar / descargar</button></div>`;
       $(".open-record", row).addEventListener("click", () => showRecord(record));
-      $(".download-record", row).addEventListener("click", () => openPrint(record));
+      $(".download-record", row).addEventListener("click", () => openRecordEditor(record));
       list.append(row);
     });
   }
 
   function showRecord(record) {
-    activeRecord = record;
-    const info = [
-      ["Mascota", record.pet], ["Propietario", record.owner], ["Fecha", formatDate(record.consultDate)],
-      ["Especie / raza", [record.species, record.breed].filter(Boolean).join(" · ")], ["Motivo", record.reason],
-      ["Medicamentos", (record.medicines || []).map((item) => item.name).filter(Boolean).join(", ") || "Ninguno registrado"]
-    ];
-    $("#record-detail").innerHTML = `<div class="record-summary"><p class="eyebrow">HISTORIA CLÍNICA</p><h2>${escapeHtml(record.pet || "Paciente")}</h2><p>${escapeHtml(formatDate(record.consultDate))} · ${escapeHtml(record.species || "")}</p><dl>${info.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value || "No registrado")}</dd></div>`).join("")}</dl></div>`;
-    $("#record-dialog").showModal();
+    openRecordEditor(record);
   }
 
   async function login(event) {
@@ -605,8 +673,14 @@
       setMessage(form, "Ya existe una cuenta con este correo.");
       return;
     }
-    if (String(data.get("adminKey")) !== ADMIN_REGISTRATION_KEY) {
-      setMessage(form, "La clave administrativa no es correcta. No se creó la cuenta.");
+    try {
+      if (!(await registrationKeyMatches(String(data.get("adminKey"))))) {
+        setMessage(form, "La clave administrativa no es correcta. No se creó la cuenta.");
+        return;
+      }
+    } catch (error) {
+      console.error("No se pudo validar la clave administrativa", error);
+      setMessage(form, error.message || "No fue posible validar la clave administrativa.");
       return;
     }
     const password = String(data.get("password"));
@@ -701,8 +775,10 @@
     event.preventDefault();
     const mood = new FormData(event.currentTarget).get("mood");
     if (!mood) return;
-    const day = Math.floor(Date.now() / 86400000);
-    const quote = quotes[day % quotes.length];
+    const lastQuote = readStore(STORAGE.lastQuote, "");
+    const availableQuotes = quotes.filter((item) => item !== lastQuote);
+    const quote = availableQuotes[Math.floor(Math.random() * availableQuotes.length)];
+    writeStore(STORAGE.lastQuote, quote);
     $("#daily-quote").textContent = `“${quote}”`;
     $("#quote-author").textContent = "— Equipo Kahu Vet";
     $("#quote-dialog").showModal();
@@ -773,10 +849,8 @@
     $("#history-search").addEventListener("input", renderHistory);
     $("#username-form").addEventListener("submit", updateUsername);
     $("#password-form").addEventListener("submit", updatePassword);
-    $("#record-print").addEventListener("click", () => {
-      if (activeRecord) openPrint(activeRecord);
-      $("#record-dialog").close();
-    });
+    $("#admin-key-form").addEventListener("submit", updateAdminKey);
+    $("#record-download").addEventListener("click", downloadDocument);
 
     if (!prices.length) showToast("No se cargó la lista de precios. Verifica que precios.js esté junto a index.html.", "error");
     const sessionId = sessionStorage.getItem(STORAGE.session);
