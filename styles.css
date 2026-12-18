@@ -116,7 +116,20 @@ dialog::backdrop { background: rgba(15, 33, 54, .52); backdrop-filter: blur(4px)
 .nav-link.active > span { color: var(--blue); }
 .sidebar-bottom { margin-top: auto; }
 .user-chip { display: flex; align-items: center; gap: 9px; padding: 14px 5px 12px; border-top: 1px solid var(--line); }
-.avatar { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px; background: var(--soft-green); color: var(--green); font-weight: 800; }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 11px;
+  background-color: var(--soft-green);
+  background-image: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), url("82023-gato-raza_de_perro-cuidado_de_mascotas-refugio_de_animales-veterinario-550x310.jpg");
+  background-position: center;
+  background-size: cover;
+  color: transparent;
+  overflow: hidden;
+  text-shadow: none;
+}
 .user-chip strong, .user-chip small { display: block; max-width: 165px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-chip strong { font-size: 11px; }
 .user-chip small { margin-top: 3px; color: var(--muted); font-size: 10px; }
@@ -502,7 +515,14 @@ input:focus, select:focus, textarea:focus {
 .user-chip { border-color: rgba(255,255,255,.1); }
 .user-chip strong { color: #f1f5fb; }
 .user-chip small { color: #91a4bc; }
-.avatar { background: linear-gradient(145deg, #397ff0, #31b79e); color: white; box-shadow: 0 5px 15px rgba(19, 131, 167, .22); }
+.avatar {
+  background-color: #397ff0;
+  background-image: linear-gradient(rgba(255,255,255,.16), rgba(255,255,255,.16)), url("82023-gato-raza_de_perro-cuidado_de_mascotas-refugio_de_animales-veterinario-550x310.jpg");
+  background-position: center;
+  background-size: cover;
+  color: transparent;
+  box-shadow: 0 5px 15px rgba(19, 131, 167, .22);
+}
 .logout-button { color: #b9c9dd; }
 .logout-button:hover { background: rgba(248, 103, 113, .12); color: #ffd2d4; }
 
@@ -514,7 +534,16 @@ input:focus, select:focus, textarea:focus {
 }
 .topbar-brand img { padding: 2px; }
 .topbar h1 { color: #1b2a43; }
-.topbar-date { padding: 8px 12px; border: 1px solid #e2eaf4; border-radius: 10px; background: rgba(255,255,255,.72); color: #61728b; }
+.topbar-date {
+  padding: 8px 12px;
+  border: 1px solid #e2eaf4;
+  border-radius: 10px;
+  background:
+    linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
+    url("istockphoto-1985054735-612x612.jpg") center / cover;
+  color: #61728b;
+  box-shadow: 0 5px 14px rgba(40,70,110,.06);
+}
 .page-content { padding-top: 35px; }
 .welcome-banner {
   position: relative;
