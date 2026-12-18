@@ -222,13 +222,15 @@ dialog::backdrop { background: rgba(15, 33, 54, .52); backdrop-filter: blur(4px)
 .filter-label { display: flex; flex-direction: row; align-items: center; gap: 8px; color: var(--muted); white-space: nowrap; }
 .filter-label select { min-width: 170px; }
 .price-results { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: white; }
-.price-row { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(90px, .7fr) minmax(130px, .8fr) minmax(100px, .4fr); gap: 14px; align-items: center; padding: 13px 15px; border-bottom: 1px solid #edf1f4; }
+.price-row { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(90px, .7fr) minmax(130px, .8fr) minmax(125px, .65fr) minmax(125px, .65fr); gap: 14px; align-items: center; padding: 13px 15px; border-bottom: 1px solid #edf1f4; }
 .price-row:last-child { border-bottom: 0; }
 .price-name strong { display: block; color: var(--ink); font-size: 11px; }
 .price-name span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .price-group { color: #64748b; font-size: 9px; }
 .price-vendor { color: var(--muted); font-size: 9px; }
-.price-value { color: var(--blue-dark); text-align: right; font: 700 12px "Segoe UI", sans-serif; white-space: nowrap; }
+.price-cell { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 9px; }
+.price-cell strong { color: #64748b; font: 700 11px "Segoe UI", sans-serif; white-space: nowrap; }
+.price-client strong { color: var(--blue-dark); }
 
 .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
 .settings-card h3 { margin: 0 0 17px; font: 800 17px "Segoe UI", sans-serif; }
@@ -347,10 +349,10 @@ dialog::backdrop { background: rgba(15, 33, 54, .52); backdrop-filter: blur(4px)
   .price-toolbar { flex-direction: column; }
   .filter-label { justify-content: space-between; }
   .filter-label select { flex: 1; }
-  .price-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px; }
-  .price-group { grid-column: 1; }
-  .price-vendor { grid-column: 1; }
-  .price-value { grid-column: 2; grid-row: 1 / span 3; }
+  .price-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 12px; }
+  .price-name { grid-column: 1 / -1; }
+  .price-group, .price-vendor { grid-column: 1 / -1; }
+  .price-cell { padding-top: 6px; border-top: 1px solid #edf1f4; }
   .settings-grid { grid-template-columns: 1fr; }
   .history-item { flex-wrap: wrap; padding: 12px; }
   .history-meta { min-width: calc(100% - 60px); }
