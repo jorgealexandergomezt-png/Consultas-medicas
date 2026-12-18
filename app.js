@@ -551,44 +551,221 @@
     $("#record-dialog").showModal();
   }
 
-  function downloadDocument() {
+  function pdfTextHex(value) {
+    const specialChars = {
+      "€": 0x80, "‚": 0x82, "ƒ": 0x83, "„": 0x84, "…": 0x85, "†": 0x86, "‡": 0x87,
+      "ˆ": 0x88, "‰": 0x89, "Š": 0x8a, "‹": 0x8b, "Œ": 0x8c, "Ž": 0x8e, "‘": 0x91,
+      "’": 0x92, "“": 0x93, "”": 0x94, "•": 0x95, "–": 0x96, "—": 0x97, "˜": 0x98,
+      "™": 0x99, "š": 0x9a, "›": 0x9b, "œ": 0x9c, "ž": 0x9e, "Ÿ": 0x9f
+    };
+    return [...String(value)].map((character) => {
+      const code = specialChars[character] || character.codePointAt(0);
+      return (code > 0xff || (code >= 0x80 && code <= 0x9f && !specialChars[character]) ? 0x3f : code).toString(16).padStart(2, "0");
+    }).join("").toUpperCase();
+  }
+
+  function wrapPdfText(value, maxLength) {
+    const words = String(value).replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    const lines = [];
+    let line = "";
+    words.forEach((word) => {
+      while (word.length > maxLength) {
+        if (line) {
+          lines.push(line);
+          line = "";
+        }
+        lines.push(word.slice(0, maxLength));
+        word = word.slice(maxLength);
+      }
+      if (line && `${line} ${word}`.length > maxLength) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = line ? `${line} ${word}` : word;
+      }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function pdfBlocksForSheet(sheet) {
+    const blocks = [];
+    Array.from(sheet.children).forEach((element) => {
+      if (element.classList.contains("print-header")) {
+        const title = element.querySelector("h1")?.textContent.trim();
+        const subtitle = element.querySelector("p")?.textContent.trim();
+        const date = element.querySelector(".print-date")?.textContent.trim();
+        if (title) blocks.push({ type: "brand", text: title });
+        if (subtitle) blocks.push({ type: "subtitle", text: subtitle });
+        if (date) blocks.push({ type: "date", text: date });
+      } else if (element.classList.contains("print-title")) {
+        blocks.push({ type: "title", text: element.textContent.trim() });
+      } else if (element.classList.contains("print-rule")) {
+        return;
+      } else if (element.classList.contains("print-grid")) {
+        Array.from(element.children).forEach((field) => {
+          if (field.textContent.trim()) blocks.push({ type: "text", text: field.textContent.trim() });
+        });
+      } else if (element.classList.contains("print-section-title")) {
+        blocks.push({ type: "section", text: element.textContent.trim() });
+      } else if (element.tagName === "TABLE") {
+        Array.from(element.querySelectorAll("tr")).forEach((row) => {
+          const cells = Array.from(row.querySelectorAll("th, td")).map((cell) => cell.textContent.trim()).filter(Boolean);
+          if (cells.length) blocks.push({ type: row.querySelector("th") ? "table-header" : "table-row", text: cells.join("  |  ") });
+        });
+      } else if (element.classList.contains("print-signature")) {
+        const labels = Array.from(element.querySelectorAll("span")).map((item) => item.textContent.trim()).filter(Boolean);
+        blocks.push({ type: "signatures", labels });
+      } else if (element.textContent.trim()) {
+        blocks.push({ type: "text", text: element.textContent.trim() });
+      }
+    });
+    return blocks;
+  }
+
+  function createPdfBytes(sheets) {
+    const pageWidth = 595.28;
+    const pageHeight = 841.89;
+    const margin = 42;
+    const textWidth = pageWidth - margin * 2;
+    const pages = [];
+    let page;
+    let y;
+
+    function startPage(continuation = false) {
+      page = [];
+      pages.push(page);
+      y = pageHeight - margin;
+      if (continuation) {
+        drawText("KAHU VET · CONTINUACIÓN", 9, true, margin, y);
+        y -= 24;
+      }
+    }
+
+    function drawText(text, size, bold, x, baseline) {
+      page.push(`BT /${bold ? "F2" : "F1"} ${size} Tf 1 0 0 1 ${x.toFixed(2)} ${baseline.toFixed(2)} Tm <${pdfTextHex(text)}> Tj ET`);
+    }
+
+    function ensureSpace(height) {
+      if (y - height < margin) startPage(true);
+    }
+
+    function drawLines(text, size = 9, bold = false, centered = false) {
+      const maxLength = Math.floor(textWidth / (size * 0.53));
+      const lines = wrapPdfText(text, maxLength);
+      lines.forEach((line) => {
+        ensureSpace(size + 4);
+        const x = centered ? Math.max(margin, (pageWidth - line.length * size * 0.53) / 2) : margin;
+        drawText(line, size, bold, x, y);
+        y -= size + 4;
+      });
+      y -= 3;
+    }
+
+    function drawSection(text) {
+      const lines = wrapPdfText(text, 88);
+      lines.forEach((line) => {
+        ensureSpace(19);
+        page.push(`0.91 0.96 0.91 rg ${margin} ${(y - 4).toFixed(2)} ${textWidth} 16 re f`);
+        drawText(line, 9, true, margin + 7, y);
+        y -= 20;
+      });
+    }
+
+    sheets.forEach((blocks) => {
+      startPage();
+      const brand = blocks.find((block) => block.type === "brand")?.text || "KAHU VET";
+      const subtitle = blocks.find((block) => block.type === "subtitle")?.text || "Cali, Colombia";
+      const date = blocks.find((block) => block.type === "date")?.text || "";
+      drawText(brand, 15, true, (pageWidth - brand.length * 15 * 0.55) / 2, y);
+      y -= 13;
+      drawText(subtitle, 8, false, (pageWidth - subtitle.length * 8 * 0.5) / 2, y);
+      if (date) drawText(date, 8, false, pageWidth - margin - date.length * 4.2, pageHeight - margin);
+      y -= 12;
+      page.push(`0.25 G 0.7 w ${margin} ${y.toFixed(2)} m ${pageWidth - margin} ${y.toFixed(2)} l S`);
+      y -= 18;
+
+      blocks.forEach((block) => {
+        if (["brand", "subtitle", "date"].includes(block.type)) return;
+        if (block.type === "title") {
+          drawLines(block.text, 13, true, true);
+        } else if (block.type === "section") {
+          drawSection(block.text);
+        } else if (block.type === "table-header" || block.type === "table-row") {
+          const lines = wrapPdfText(block.text, 94);
+          lines.forEach((line) => {
+            ensureSpace(13);
+            drawText(line, 8, block.type === "table-header", margin, y);
+            y -= 12;
+          });
+          page.push(`0.75 G 0.4 w ${margin} ${y.toFixed(2)} m ${pageWidth - margin} ${y.toFixed(2)} l S`);
+          y -= 4;
+        } else if (block.type === "signatures") {
+          ensureSpace(52);
+          const signatureY = y - 26;
+          block.labels.forEach((label, index) => {
+            const columnWidth = textWidth / Math.max(block.labels.length, 1);
+            const x = margin + index * columnWidth;
+            const lineWidth = columnWidth - 16;
+            page.push(`0.35 G 0.5 w ${x.toFixed(2)} ${signatureY.toFixed(2)} m ${(x + lineWidth).toFixed(2)} ${signatureY.toFixed(2)} l S`);
+            wrapPdfText(label, Math.floor(lineWidth / 4.5)).forEach((line, lineIndex) => {
+              drawText(line, 8, false, x, signatureY - 12 - lineIndex * 11);
+            });
+          });
+          y = signatureY - 35;
+        } else {
+          drawLines(block.text);
+        }
+      });
+    });
+
+    const objects = new Array(5 + pages.length * 2);
+    const pageReferences = [];
+    objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+    objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+    pages.forEach((commands, index) => {
+      const contentId = 5 + index * 2;
+      const pageId = contentId + 1;
+      const stream = commands.join("\n");
+      objects[contentId] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`;
+      objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
+      pageReferences.push(`${pageId} 0 R`);
+    });
+    objects[2] = `<< /Type /Pages /Kids [${pageReferences.join(" ")}] /Count ${pages.length} >>`;
+
+    let pdf = "%PDF-1.4\n%KAHU\n";
+    const offsets = [0];
+    for (let id = 1; id < objects.length; id += 1) {
+      offsets[id] = pdf.length;
+      pdf += `${id} 0 obj\n${objects[id]}\nendobj\n`;
+    }
+    const crossReferenceOffset = pdf.length;
+    pdf += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+    for (let id = 1; id < objects.length; id += 1) {
+      pdf += `${String(offsets[id]).padStart(10, "0")} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${crossReferenceOffset}\n%%EOF\n`;
+    return Uint8Array.from(pdf, (character) => character.charCodeAt(0));
+  }
+
+  function downloadPdf() {
     if (!activeRecord) return;
-    const content = $("#document-editor").innerHTML;
-    const styles = `
-      @page { size: A4; margin: 0; }
-      body { margin: 0; background: #e9eef2; color: #15191e; font: 10px/1.45 Arial, sans-serif; }
-      .document { width: 210mm; margin: 18px auto; background: white; }
-      .print-sheet { position: relative; min-height: 297mm; padding: 13mm 15mm; background: white; page-break-after: always; }
-      .print-sheet:last-child { page-break-after: auto; }
-      .print-header { display: grid; grid-template-columns: 1fr 60px; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #222; }
-      .print-header h1 { margin: 0; text-align: center; font-size: 17px; letter-spacing: .04em; }
-      .print-header p { margin: 3px 0 0; text-align: center; font-size: 8px; }
-      .print-date { align-self: start; text-align: right; font-size: 8px; }
-      .print-title { margin: 12px 0 7px; text-align: center; font-size: 15px; }
-      .print-rule { height: 4px; margin: 7px 0; background: #61bf72; }
-      .print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 18px; padding: 7px 0; }
-      .print-grid p { margin: 0; }
-      .print-section-title { padding: 5px 8px; margin: 12px 0 6px; background: #e8f4e9; font-weight: 700; }
-      .print-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-      .print-table { width: 100%; border-collapse: collapse; }
-      .print-table th, .print-table td { padding: 5px 6px; border: 1px solid #707070; text-align: left; vertical-align: top; }
-      .print-table th { background: #f0f3f4; }
-      .print-signature { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 45px; text-align: center; }
-      .print-signature span { display: block; padding-top: 6px; border-top: 1px solid #555; }
-      .print-disclaimer { margin-top: 14px; color: #555; font-size: 8px; }
-      @media print { body { background: #fff; } .document { width: auto; margin: 0; } .print-sheet { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
-    `;
-    const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kahu Vet - ${escapeHtml(activeRecord.pet || "Paciente")}</title><style>${styles}</style></head><body><main class="document">${content}</main></body></html>`;
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const sheets = $$("#document-editor .print-sheet").map(pdfBlocksForSheet).filter((blocks) => blocks.length);
+    if (!sheets.length) {
+      showToast("No hay contenido para generar el PDF.", "error");
+      return;
+    }
+    const blob = new Blob([createPdfBytes(sheets)], { type: "application/pdf" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `Kahu-Vet-${(activeRecord.pet || "Paciente").replace(/[^a-z0-9-]/gi, "-")}-${activeRecord.consultDate || "consulta"}.html`;
+    link.download = `Kahu-Vet-${(activeRecord.pet || "Paciente").replace(/[^a-z0-9-]/gi, "-")}-${activeRecord.consultDate || "consulta"}.pdf`;
     document.body.append(link);
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("Documento descargado. Puedes editarlo o imprimirlo desde el archivo HTML.", "success");
+    showToast("PDF descargado.", "success");
   }
 
   function generateClinicalRecord(event) {
@@ -626,7 +803,7 @@
         <div class="history-meta"><strong>${escapeHtml(record.pet || "Paciente")} · ${escapeHtml(record.owner || "Propietario")}</strong>
         <span>${escapeHtml(record.species || "")}${record.breed ? ` · ${escapeHtml(record.breed)}` : ""} · ${escapeHtml(formatDate(record.consultDate))}</span>
         <span class="history-subline">${escapeHtml(record.reason || "Motivo no registrado")}</span></div>
-        <div class="history-actions"><button class="button button-secondary open-record" type="button">Abrir</button><button class="button button-primary download-record" type="button">Editar / descargar</button></div>`;
+        <div class="history-actions"><button class="button button-secondary open-record" type="button">Abrir</button><button class="button button-primary download-record" type="button">Editar / descargar PDF</button></div>`;
       $(".open-record", row).addEventListener("click", () => showRecord(record));
       $(".download-record", row).addEventListener("click", () => openRecordEditor(record));
       list.append(row);
@@ -850,7 +1027,7 @@
     $("#username-form").addEventListener("submit", updateUsername);
     $("#password-form").addEventListener("submit", updatePassword);
     $("#admin-key-form").addEventListener("submit", updateAdminKey);
-    $("#record-download").addEventListener("click", downloadDocument);
+    $("#record-download").addEventListener("click", downloadPdf);
 
     if (!prices.length) showToast("No se cargó la lista de precios. Verifica que precios.js esté junto a index.html.", "error");
     const sessionId = sessionStorage.getItem(STORAGE.session);
